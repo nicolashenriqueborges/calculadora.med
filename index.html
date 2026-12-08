@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>Calculadora de Medicações — UTI/Emergência</title>
+<style>
+  :root{
+    --bg:#FFFFFF; --ink:#0F1E2B; --panel:#FFF; --line:#D6DEE3; --muted:#5B6B78;
+    --teal:#0E7C86; --tealBg:#E2F1F2; --amber:#B45309; --amberBg:#FBEEDC;
+    --green:#15803D; --greenBg:#DCFCE7; --red:#B91C1C; --redBg:#FDE8E8;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
+  .wrap{max-width:860px;margin:0 auto;padding:18px 14px 70px}
+  h1{font-size:20px;font-weight:800;margin:0;letter-spacing:-.4px}
+  .sub{margin:2px 0 16px 18px;color:var(--muted);font-size:12.5px}
+  .titlebar{display:flex;align-items:center;gap:10px}
+  .bar-accent{width:8px;height:24px;background:var(--teal);border-radius:4px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+  label.fld{font-size:12px;font-weight:600;color:var(--muted);display:block}
+  input[type=number],input[type=text]{width:100%;padding:9px 11px;border:1px solid var(--line);
+    border-radius:8px;font-size:15px;color:var(--ink);outline:none;background:#fff;margin-top:5px;
+    font-variant-numeric:tabular-nums}
+  input:focus{border-color:var(--teal)}
+  .patient{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:1fr 1fr 1.2fr;
+    gap:12px;align-items:end;box-shadow:0 4px 16px rgba(15,30,43,.06)}
+  .sexbtns{display:flex;gap:6px;margin-top:5px}
+  .sexbtns button{flex:1;padding:9px 0;border-radius:8px;cursor:pointer;font-weight:700;font-size:14px;
+    border:1px solid var(--line);background:#fff;color:var(--muted)}
+  .sexbtns button.on{border-color:var(--teal);background:var(--tealBg);color:var(--teal)}
+  .tabs{display:flex;gap:6px;margin-bottom:16px;overflow-x:auto;padding-bottom:2px}
+  .tabs button{padding:9px 14px;border:none;cursor:pointer;background:transparent;color:var(--muted);
+    border-radius:9px;font-size:13.5px;font-weight:600;white-space:nowrap}
+  .tabs button.on{background:var(--ink);color:#fff}
+  .drug-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .drug-name{font-size:16px;font-weight:700}
+  .drug-conc{font-size:12px;color:var(--muted);margin-left:8px}
+  .drug-alvo{font-size:11.5px;color:var(--muted)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+  .stat{border-radius:8px;padding:8px 10px}
+  .stat .lbl{font-size:10.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .stat .val{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+  .stat .unit{font-size:11px;color:var(--muted);margin-left:4px}
+  .stat.teal{background:var(--tealBg)} .stat.teal .val{color:var(--teal)}
+  .stat.amber{background:var(--amberBg)} .stat.amber .val{color:var(--amber)}
+  .stat.green{background:var(--greenBg)} .stat.green .val{color:var(--green)}
+  .stat.red{background:var(--redBg)} .stat.red .val{color:var(--red)}
+  .stat.plain{background:#F5F8F9} .stat.plain .val{color:var(--ink)}
+  .concrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0 2px}
+  .concrow .cl{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-right:2px}
+  .concbtn{padding:5px 10px;border-radius:7px;border:1px solid var(--line);background:#fff;color:var(--muted);
+    font-size:12px;font-weight:600;cursor:pointer}
+  .concbtn.on{border-color:var(--teal);background:var(--tealBg);color:var(--teal)}
+  .doserow{display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap}
+  .doserow .mini{width:110px}
+  .dose-out .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:600}
+  .dose-out .big{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+  .pill{font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;margin-left:6px}
+  .pill.in{color:var(--green);background:var(--greenBg)}
+  .pill.out{color:var(--amber);background:var(--amberBg)}
+  .note{font-size:11.5px;color:var(--muted);line-height:1.5;margin:6px 4px 0}
+  .aviso{background:#fff;border:1px dashed var(--line);border-radius:12px;padding:16px;color:var(--muted);
+    font-size:14px;text-align:center;margin-bottom:12px}
+  /* intubação */
+  .dt{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .dt-row{display:grid;grid-template-columns:minmax(0,1.5fr) .8fr 1fr .8fr;gap:8px;padding:10px 12px;align-items:baseline}
+  .dt-head{background:#F5F8F9;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:700;padding:7px 12px}
+  .dt-head span{text-align:right}
+  .dt-head .amp-h{color:var(--teal);font-weight:800}
+  .dt-body{border-top:1px solid var(--line);border-left:3px solid var(--teal)}
+  .dt-body.amber{border-left-color:var(--amber)}
+  .dt-body.first{border-top:none}
+  .dt-label{font-size:12.5px;font-weight:700;color:var(--teal)}
+  .dt-body.amber .dt-label{color:var(--amber)}
+  .dt-num{font-size:13.5px;font-weight:600;color:var(--muted);text-align:right}
+  .dt-amp{font-size:22px;font-weight:800;color:var(--teal);text-align:right;line-height:1}
+  .dt-body.amber .dt-amp{color:var(--amber)}
+  .dt-amp small{display:block;font-size:9px;font-weight:700;letter-spacing:.3px;color:var(--muted);text-transform:uppercase}
+  /* ventilação */
+  table.vt{width:100%;border-collapse:collapse;font-size:14px}
+  table.vt th{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;padding:6px 4px;text-align:right}
+  table.vt th:first-child{text-align:left}
+  table.vt td{padding:8px 4px;border-top:1px solid var(--line);text-align:right}
+  table.vt td:first-child{text-align:left;font-weight:600}
+  td.sel{color:var(--teal);font-weight:700}
+  .sec-title{font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .gas-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 9px;align-items:end}
+  .gas-grid .fld{font-size:11px;display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
+  .gas-grid .gl{line-height:1.25;color:var(--ink);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gas-grid .gu{font-size:10px;font-weight:500;color:var(--muted);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gas-grid input{margin-top:4px;min-width:0}
+  .gas-group{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--teal);margin:12px 0 2px;grid-column:1/-1}
+  .gas-group:first-child{margin-top:0}
+  .interp{font-size:13px;line-height:1.55;margin:0}
+  .interp p{margin:0 0 7px}
+  .interp .hl{font-weight:700}
+  .tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:20px;margin-left:4px}
+  .tag.ok{color:var(--green);background:var(--greenBg)}
+  .tag.warn{color:var(--amber);background:var(--amberBg)}
+  .tag.bad{color:var(--red);background:var(--redBg)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="titlebar"><div class="bar-accent"></div><h1>Calculadora de Medicações</h1></div>
+  <div class="sub">UTI &amp; Emergência · infusões, intubação, ventilação e gasometria</div>
+
+  <div class="card patient">
+    <label class="fld">Peso (kg)
+      <input id="peso" type="number" inputmode="decimal" value="70" />
+    </label>
+    <label class="fld">Altura (cm)
+      <input id="altura" type="number" inputmode="decimal" placeholder="p/ ventilação" />
+    </label>
+    <div class="fld">Sexo
+      <div class="sexbtns" id="sexo">
+        <button data-s="M" class="on">Masc.</button>
+        <button data-s="F">Fem.</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button data-t="bic" class="on">Infusões (BIC)</button>
+    <button data-t="iot">Intubação</button>
+    <button data-t="vent">Ventilação</button>
+    <button data-t="gaso">Gasometria</button>
+    <button data-t="dieta">Dieta</button>
+  </div>
+
+  <div id="content"></div>
+</div>
+
+<script>
+"use strict";
+var state={peso:"70",altura:"",sexo:"M",tab:"bic",mlh:{},conc:{},volCorr:"",
+  gas:{ph:"",pco2:"",hco3:"",na:"",k:"",cl:"",pao2:"",fio2:"",age:"",glu:"",urea:"",osm:""}};
+
+function num(v){var n=parseFloat(String(v).replace(",","."));return isFinite(n)?n:null;}
+function fmt(v,d){ if(d==null)d=2;
+  if(v==null||!isFinite(v))return "—";
+  return Number(v.toFixed(d)).toLocaleString("pt-BR",{minimumFractionDigits:0,maximumFractionDigits:d});
+}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function concMult(str,F){
+  if(!F||F===1)return str;
+  return str.replace(/^\s*([\d.,]+)/, function(m,n){
+    var v=parseFloat(n.replace(",","."))*F;
+    return v.toLocaleString("pt-BR",{maximumFractionDigits:2});
+  });
+}
+
+/* ---------------- Infusões ---------------- */
+var BIC=[
+ {nome:"Noradrenalina",conc:"0,08 mg/mL",base:2,un:"mcg/kg/min",inicio:function(p){return p*0.0375},teto:function(p){return p*0.75},adc:function(p){return p*0.1125},dose:function(m,p){return (m/p)*2.66},alvo:[0.1,2]},
+ {nome:"Dobutamina",conc:"1 mg/mL",base:4,un:"mcg/kg/min",inicio:function(p){return p*0.075},teto:function(p){return p*0.3},dose:function(m,p){return (m*66.67)/p},alvo:[5,20]},
+ {nome:"Midazolam",conc:"2 mg/mL",un:"mcg/kg/h",inicio:function(p){return p*0.01},teto:function(p){return p*0.1},dose:function(m,p){return (m*2000)/p},alvo:[20,200],bolus:function(p){return p/40},bolusLabel:"Bólus"},
+ {nome:"Fentanil",conc:"10 mcg/mL",un:"mcg/kg/h",inicio:function(p){return p/20},teto:function(p){return p/5},dose:function(m,p){return (m*10)/p},alvo:[0.5,2]},
+ {nome:"Propofol",conc:"1 g/100 mL",un:"mcg/kg/min",inicio:function(p){return p*0.03},teto:function(p){return p*0.3},dose:function(m,p){return (m*166.67)/p},alvo:[5,50]},
+ {nome:"Precedex",conc:"4 mcg/mL",un:"mcg/kg/h",inicio:function(p){return p*0.05},teto:function(p){return p*0.175},dose:function(m,p){return (m*4)/p},alvo:[0.2,0.7],bolus:function(p){return p/4},bolusLabel:"Ataque 10min"},
+ {nome:"Nipride",conc:"200 mcg/mL",un:"mcg/kg/min",inicio:function(p){return p*0.09},teto:function(p){return p*3},dose:function(m,p){return (m*3.3333)/p},alvo:[0.3,10]},
+ {nome:"Rocurônio",conc:"2 mg/mL",un:"mg/kg/h",inicio:function(p){return p*0.15},teto:function(p){return p*0.3},dose:function(m,p){return (m*2)/p},alvo:[0.3,0.6]}
+];
+var FATORES=[{f:1,l:"Simples"},{f:2,l:"Dupla"},{f:3,l:"Tripla"},{f:4,l:"Quádrupla"}];
+
+var IOT=[
+ {nome:"Quetamina",apres:"100 mg / 2 mL",mgAmp:100,mlAmp:2,min:1.5,max:2},
+ {nome:"Etomidato",apres:"20 mg / 10 mL",mgAmp:20,mlAmp:10,min:0.3,max:null},
+ {nome:"Propofol",apres:"200 mg / 20 mL",mgAmp:200,mlAmp:20,min:1,max:2},
+ {nome:"Midazolam",apres:"15 mg / 3 mL",mgAmp:15,mlAmp:3,min:0.3,max:null},
+ {nome:"Rocurônio",apres:"50 mg / 5 mL",mgAmp:50,mlAmp:5,min:1.2,max:1.5},
+ {nome:"Succinilcolina",apres:"100 mg / 10 mL",mgAmp:100,mlAmp:10,min:1,max:1.5}
+];
+
+function statCell(lbl,val,unit,tone){
+  return '<div class="stat '+(tone||"plain")+'"><div class="lbl">'+esc(lbl)+'</div>'+
+    '<div><span class="val">'+val+'</span>'+(unit?'<span class="unit">'+esc(unit)+'</span>':'')+'</div></div>';
+}
+function doseOutHTML(d,p){
+  var B=d.base||1, F=state.conc[d.nome]||B;
+  var cur=num(state.mlh[d.nome]);
+  var dose=cur!=null?d.dose(cur,p)*(F/B):null;
+  var lo=d.alvo[0],hi=d.alvo[1];
+  var dentro=dose!=null&&dose>=lo&&dose<=hi;
+  var abaixo=dose!=null&&dose<lo;
+  return '<div class="lbl">Dose infundida</div><div>'+
+    '<span class="big" style="color:'+(dose==null?"var(--muted)":(dentro?"var(--green)":"var(--ink)"))+'">'+fmt(dose,3)+'</span>'+
+    '<span class="unit" style="font-size:12px;color:var(--muted)"> '+d.un+'</span>'+
+    (dose!=null?'<span class="pill '+(dentro?"in":"out")+'">'+(dentro?"na faixa":(abaixo?"abaixo do alvo":"acima do alvo"))+'</span>':'')+'</div>';
+}
+
+function renderBIC(){
+  var p=num(state.peso), html="";
+  if(p==null){ return '<div class="aviso">Informe o peso para calcular as infusões.</div>'; }
+  BIC.forEach(function(d,di){
+    var B=d.base||1;
+    var F=state.conc[d.nome]||B;
+    var lo=d.alvo[0],hi=d.alvo[1];
+    var flab=F>1?(" · "+FATORES[F-1].l.toLowerCase()):"";
+    html+='<div class="card">';
+    html+='<div class="drug-head"><div><span class="drug-name">'+esc(d.nome)+'</span>'+
+          '<span class="drug-conc">'+esc(concMult(d.conc,F))+flab+'</span></div>'+
+          '<span class="drug-alvo">alvo '+fmt(lo)+'–'+fmt(hi)+' '+d.un+'</span></div>';
+    // concentração
+    html+='<div class="concrow"><span class="cl">Conc.</span>';
+    FATORES.forEach(function(o){
+      html+='<button class="concbtn concBtn'+(F===o.f?" on":"")+'" data-drug="'+esc(d.nome)+'" data-f="'+o.f+'">'+o.l+'</button>';
+    });
+    html+='</div>';
+    html+='<div class="stats">';
+    html+=statCell("Início",fmt(d.inicio(p)*(B/F)),"mL/h","teal");
+    html+=statCell("Teto",fmt(d.teto(p)*(B/F)),"mL/h","amber");
+    if(d.adc)html+=statCell("Adc. vaso",fmt(d.adc(p)*(B/F)),"mL/h");
+    if(d.bolus)html+=statCell(d.bolusLabel,fmt(d.bolus(p)*(B/F)),"mL");
+    html+='</div>';
+    html+='<div class="doserow"><label class="fld">mL/h atual'+
+          '<input class="mini bicInput" data-idx="'+di+'" data-drug="'+esc(d.nome)+'" type="number" inputmode="decimal" placeholder="0" value="'+esc(state.mlh[d.nome])+'" /></label>';
+    html+='<div class="dose-out" id="dout_'+di+'" style="flex:1;min-width:160px">'+doseOutHTML(d,p)+'</div></div>';
+    html+='</div>';
+  });
+  html+='<p class="note">⚠︎ Os mL/h assumem a concentração rotulada em cada droga; o seletor <b>Simples/Dupla/Tripla/Quádrupla</b> multiplica a concentração (dupla = metade do mL/h para a mesma dose). Confirme sempre o preparo da sua farmácia (e base × sal). Ferramenta de apoio; não substitui a prescrição e a checagem à beira-leito.</p>';
+  return html;
+}
+
+/* ---------------- Intubação ---------------- */
+function renderIOT(){
+  var p=num(state.peso);
+  if(p==null){ return '<div class="aviso">Informe o peso para calcular as doses de intubação.</div>'; }
+  var html="";
+  IOT.forEach(function(d){
+    function calc(dose){ if(dose==null)return null; var mg=p*dose; return {mg:mg,amp:mg/d.mgAmp,ml:(mg/d.mgAmp)*d.mlAmp}; }
+    var mn=calc(d.min), mx=calc(d.max);
+    html+='<div class="card">';
+    html+='<div class="drug-head"><span class="drug-name">'+esc(d.nome)+'</span><span class="drug-conc">'+esc(d.apres)+'</span></div>';
+    html+='<div class="dt"><div class="dt-row dt-head"><span></span><span>mg</span><span class="amp-h">ampolas</span><span>mL</span></div>';
+    function row(label,r,tone,first){
+      return '<div class="dt-row dt-body'+(tone==="amber"?" amber":"")+(first?" first":"")+'">'+
+        '<span class="dt-label">'+esc(label)+'</span>'+
+        '<span class="dt-num">'+fmt(r.mg,1)+'</span>'+
+        '<span class="dt-amp">'+fmt(r.amp,2)+'<small>amp</small></span>'+
+        '<span class="dt-num">'+fmt(r.ml,1)+'</span></div>';
+    }
+    html+=row(mx?("Mín · "+fmt(d.min)+" mg/kg"):(fmt(d.min)+" mg/kg"),mn,"teal",true);
+    if(mx)html+=row("Máx · "+fmt(d.max)+" mg/kg",mx,"amber",false);
+    html+='</div></div>';
+  });
+  html+='<p class="note">A coluna <b>ampolas</b> é a conversão direta para o preparo (nº de ampolas = dose ÷ conteúdo da ampola). Valor exato, sem arredondar.</p>';
+  return html;
+}
+
+/* ---------------- Ventilação ---------------- */
+function renderVent(){
+  var h=num(state.altura);
+  if(h==null){ return '<div class="aviso">Informe a altura para calcular o volume corrente pelo peso predito.</div>'; }
+  var pbwH=50+0.91*(h-152.4), pbwM=45.5+0.91*(h-152.4);
+  var sel=state.sexo==="M"?pbwH:pbwM;
+  var vc=num(state.volCorr);
+  var mlkg=(vc!=null&&sel)?vc/sel:null;
+  var html='<div class="card"><div class="stats" style="margin-bottom:12px">'+
+    statCell("Peso predito ♂",fmt(pbwH,1),"kg","plain")+statCell("Peso predito ♀",fmt(pbwM,1),"kg","teal")+'</div>';
+  html+='<table class="vt"><thead><tr><th>Meta</th><th>♂ Homem (mL)</th><th>♀ Mulher (mL)</th></tr></thead><tbody>';
+  [4,5,6,7,8].forEach(function(x){
+    html+='<tr><td>'+x+' mL/kg</td>'+
+      '<td class="'+(state.sexo==="M"?"sel":"")+'">'+fmt(pbwH*x,0)+'</td>'+
+      '<td class="'+(state.sexo==="F"?"sel":"")+'">'+fmt(pbwM*x,0)+'</td></tr>';
+  });
+  html+='</tbody></table></div>';
+  html+='<div class="card"><div class="sec-title">mL/kg do volume atual</div><div class="doserow">'+
+    '<label class="fld">Volume corrente (mL)<input id="volCorr" class="mini" style="width:130px" type="number" inputmode="decimal" placeholder="0" value="'+esc(state.volCorr)+'" /></label>'+
+    '<div id="vcOut">'+statCell("mL/kg ("+(state.sexo==="M"?"♂":"♀")+" predito)",fmt(mlkg,2),"mL/kg","teal")+'</div></div></div>';
+  return html;
+}
+
+/* ---------------- Dieta ---------------- */
+function renderDieta(){
+  var p=num(state.peso);
+  var html='<div class="card"><div class="sec-title">🍽 Dieta — progressão em terços</div>';
+  if(p==null){ html+='<div class="aviso" style="margin:0">Informe o peso.</div>'; }
+  else{
+    var base=(p*0.757575)/3;
+    html+='<div class="stats">'+statCell("1º terço",fmt(base,1),"mL/h","teal")+
+      statCell("2º terço",fmt(base*2,1),"mL/h","teal")+
+      statCell("3º terço (meta)",fmt(base*3,1),"mL/h","amber")+'</div>';
+  }
+  html+='</div>';
+  return html;
+}
+
+/* ---------------- Gasometria ---------------- */
+function gi(label,key,ph){
+  var m=label.match(/^(.*?)\s*\((.*)\)$/), nome=m?m[1]:label, un=m?m[2]:"";
+  label='<span class="gl">'+nome+'</span><span class="gu">'+(un||"&nbsp;")+'</span>';
+  return '<label class="fld">'+label+'<input class="gasInput" id="g_'+key+'" data-k="'+key+'" type="number" inputmode="decimal" placeholder="'+(ph||"")+'" value="'+esc(state.gas[key])+'" /></label>';
+}
+function renderGas(){
+  return '<div class="card"><div class="sec-title">Dados</div><div class="gas-grid">'+
+    '<div class="gas-group">Gasometria</div>'+gi("pH","ph","7,40")+gi("PaCO₂ (mmHg)","pco2","40")+gi("HCO₃⁻ (mEq/L)","hco3","24")+
+    '<div class="gas-group">Eletrólitos</div>'+gi("Na⁺ (mEq/L)","na","140")+gi("K⁺ (mEq/L)","k","4,0")+gi("Cl⁻ (mEq/L)","cl","104")+
+    '<div class="gas-group">Oxigenação</div>'+gi("PaO₂ (mmHg)","pao2","95")+gi("FiO₂ (%)","fio2","21")+gi("Idade (anos)","age","")+
+    '<div class="gas-group">Gap osmolar</div>'+gi("Glicose (mg/dL)","glu","90")+gi("Ureia (mg/dL)","urea","30")+gi("Osm medida (mOsm/kg)","osm","")+
+    '</div></div><div id="gasOut"></div>';
+}
+function renderGasOut(){
+  var box=document.getElementById("gasOut"); if(!box)return;
+  var g=state.gas;
+  var ph=num(g.ph),pco2=num(g.pco2),hco3=num(g.hco3);
+  var na=num(g.na),k=num(g.k),cl=num(g.cl);
+  var pao2=num(g.pao2),fio2=num(g.fio2),age=num(g.age);
+  var glu=num(g.glu),urea=num(g.urea),osm=num(g.osm);
+  var html="";
+
+  // 1) Interpretação primária + compensação
+  if(ph!=null&&pco2!=null&&hco3!=null){
+    html+='<div class="card"><div class="sec-title">Interpretação</div><div class="interp">';
+    var stt=ph<7.35?"Acidemia":(ph>7.45?"Alcalemia":"pH normal");
+    var sttTag=ph<7.35?'<span class="tag bad">acidemia</span>':(ph>7.45?'<span class="tag warn">alcalemia</span>':'<span class="tag ok">normal</span>');
+    html+='<p><span class="hl">pH '+fmt(ph,2)+'</span> '+sttTag+' · PaCO₂ '+fmt(pco2,0)+' · HCO₃⁻ '+fmt(hco3,0)+'</p>';
+    var prim="";
+    if(ph<7.35){ if(hco3<22)prim="acidose metabólica"; else if(pco2>45)prim="acidose respiratória"; }
+    else if(ph>7.45){ if(hco3>26)prim="alcalose metabólica"; else if(pco2<35)prim="alcalose respiratória"; }
+    else { if(hco3<22&&pco2<35)prim="acidose metabólica + alcalose respiratória"; else if(hco3>26&&pco2>45)prim="alcalose metabólica + acidose respiratória"; else if(hco3<22||pco2>45)prim="padrão acidótico compensado"; else if(hco3>26||pco2<35)prim="padrão alcalótico compensado"; else prim="sem distúrbio evidente"; }
+    html+='<p>Distúrbio primário provável: <span class="hl">'+prim+'</span></p>';
+    // compensação
+    function band(x,lo,hi){ return x>=lo&&x<=hi; }
+    if(prim.indexOf("acidose metabólica")===0){
+      var exp=1.5*hco3+8;
+      html+='<p>Compensação (Winters): PaCO₂ esperado = <span class="hl">'+fmt(exp-2,0)+'–'+fmt(exp+2,0)+' mmHg</span>. ';
+      if(pco2>exp+2)html+='PaCO₂ medido acima → <b>acidose respiratória associada</b>.';
+      else if(pco2<exp-2)html+='PaCO₂ medido abaixo → <b>alcalose respiratória associada</b>.';
+      else html+='PaCO₂ dentro do esperado → compensação respiratória adequada.';
+      html+='</p>';
+    } else if(prim.indexOf("alcalose metabólica")===0){
+      var expA=0.7*hco3+21;
+      html+='<p>Compensação: PaCO₂ esperado = <span class="hl">'+fmt(expA-2,0)+'–'+fmt(expA+2,0)+' mmHg</span>. ';
+      if(pco2>expA+2)html+='PaCO₂ acima → <b>acidose respiratória associada</b>.';
+      else if(pco2<expA-2)html+='PaCO₂ abaixo → <b>alcalose respiratória associada</b>.';
+      else html+='PaCO₂ dentro do esperado → compensação adequada.';
+      html+='</p>';
+    } else if(prim.indexOf("acidose respiratória")===0){
+      var ag2=24+1*(pco2-40)/10, cr=24+3.5*(pco2-40)/10;
+      html+='<p>HCO₃⁻ esperado — agudo ≈ <span class="hl">'+fmt(ag2,1)+'</span>, crônico ≈ <span class="hl">'+fmt(cr,1)+'</span> mEq/L. HCO₃⁻ medido '+fmt(hco3,1)+' → ';
+      if(hco3<ag2-2)html+='abaixo do agudo: <b>acidose metabólica associada</b>.';
+      else if(Math.abs(hco3-ag2)<=2)html+='compatível com <b>respiratória aguda</b>.';
+      else if(hco3>=ag2-2&&hco3<=cr+2)html+='compatível com <b>respiratória crônica</b> (compensação renal).';
+      else html+='acima do crônico: <b>alcalose metabólica associada</b>.';
+      html+='</p>';
+    } else if(prim.indexOf("alcalose respiratória")===0){
+      var aa=24-2*(40-pco2)/10, ca=24-4*(40-pco2)/10;
+      html+='<p>HCO₃⁻ esperado — agudo ≈ <span class="hl">'+fmt(aa,1)+'</span>, crônico ≈ <span class="hl">'+fmt(ca,1)+'</span> mEq/L. HCO₃⁻ medido '+fmt(hco3,1)+' → ';
+      if(hco3>aa+2)html+='acima do agudo: <b>alcalose metabólica associada</b>.';
+      else if(Math.abs(hco3-aa)<=2)html+='compatível com <b>respiratória aguda</b>.';
+      else if(hco3<=aa+2&&hco3>=ca-2)html+='compatível com <b>respiratória crônica</b>.';
+      else html+='abaixo do crônico: <b>acidose metabólica associada</b>.';
+      html+='</p>';
+    }
+    html+='</div></div>';
+  }
+
+  // 2) Ânion-gap e derivados
+  if(na!=null&&cl!=null&&hco3!=null){
+    var ag=na-(cl+hco3);
+    var ddBase=ag;
+    var dd=(24-hco3)!==0?((ddBase-12)/(24-hco3)):null;
+    var corrHco3=hco3+(ddBase-12);
+    html+='<div class="card"><div class="sec-title">Ânion-gap</div><div class="stats">'+
+      statCell("Ânion-gap",fmt(ag,1),"mEq/L",(ag>12?"amber":"plain"))+
+      (dd!=null?statCell("Razão Δ/Δ",fmt(dd,2),"","teal"):"")+
+      statCell("HCO₃⁻ corrigido",fmt(corrHco3,1),"mEq/L",(corrHco3>26||corrHco3<22?"amber":"plain"))+
+      '</div><div class="interp" style="margin-top:10px">';
+    html+='<p>AG = Na − (Cl + HCO₃). Normal 8–12 mEq/L.</p>';
+    if(dd!=null){
+      var t="";
+      if(dd<0.4)t="Δ/Δ < 0,4 — acidose de AG normal (hiperclorêmica) pura.";
+      else if(dd<0.8)t="Δ/Δ 0,4–0,8 — acidose mista: AG elevado + AG normal.";
+      else if(dd<=2)t="Δ/Δ 0,8–2,0 — acidose de AG elevado pura (lactato ~1,6; CAD ~1,0).";
+      else t="Δ/Δ > 2,0 — AG elevado + alcalose metabólica (ou acidose respiratória crônica).";
+      html+='<p>'+t+'</p>';
+    }
+    var tg="";
+    if(corrHco3>26)tg="HCO₃⁻ corrigido > 26 → <b>alcalose metabólica associada</b> (oculta).";
+    else if(corrHco3<22)tg="HCO₃⁻ corrigido < 22 → <b>acidose metabólica de AG normal associada</b>.";
+    else tg="HCO₃⁻ corrigido 22–26 → sem distúrbio metabólico adicional oculto.";
+    html+='<p>Delta-gap: '+tg+'</p></div></div>';
+  }
+
+  // 3) Oxigenação
+  if(pao2!=null&&fio2!=null){
+    var pAO2=(fio2/100)*(760-47)-(pco2!=null?pco2:40)/0.8;
+    var aa=pAO2-pao2;
+    var aaExp=age!=null?2.5+0.21*age:null;
+    var pf=pao2/(fio2/100);
+    var pfTag="";
+    if(pf>300)pfTag='<span class="tag ok">sem SARA</span>';
+    else if(pf>200)pfTag='<span class="tag warn">SARA leve</span>';
+    else if(pf>100)pfTag='<span class="tag warn">SARA moderada</span>';
+    else pfTag='<span class="tag bad">SARA grave</span>';
+    html+='<div class="card"><div class="sec-title">Oxigenação</div><div class="stats">'+
+      statCell("Gradiente A-a",fmt(aa,1),"mmHg",(aaExp!=null&&aa>aaExp?"amber":"plain"))+
+      (aaExp!=null?statCell("A-a esperado",fmt(aaExp,1),"mmHg","plain"):"")+
+      statCell("PaO₂/FiO₂",fmt(pf,0),"","teal")+
+      '</div><div class="interp" style="margin-top:10px">'+
+      '<p>PAO₂ = FiO₂×(760−47) − PaCO₂/0,8'+(pco2==null?' (PaCO₂ assumido 40)':'')+'; A-a = PAO₂ − PaO₂.'+
+      (aaExp!=null?(aa>aaExp?' A-a <b>alargado</b> para a idade → causa pulmonar (V/Q, shunt, difusão).':' A-a normal para a idade → hipoventilação ou baixa FiO₂.'):'')+'</p>'+
+      '<p>Relação P/F = '+fmt(pf,0)+' '+pfTag+' (Berlim, com PEEP ≥ 5).</p></div></div>';
+  }
+
+  // 4) Avançado: BE, gap osmolar
+  var adv="";
+  if(ph!=null&&hco3!=null){
+    var be=0.9287*(hco3-24.4+14.83*(ph-7.4));
+    adv+=statCell("Base excess",fmt(be,1),"mEq/L",(be>2||be<-2?"amber":"green"));
+  }
+  if(na!=null&&glu!=null&&urea!=null&&osm!=null){
+    var osmc=2*na+glu/18+urea/6;
+    var ogap=osm-osmc;
+    adv+=statCell("Osm calculada",fmt(osmc,0),"mOsm/kg","plain");
+    adv+=statCell("Gap osmolar",fmt(ogap,1),"mOsm/kg",(ogap>10?"amber":"green"));
+  }
+  if(adv){
+    html+='<div class="card"><div class="sec-title">Avançado</div><div class="stats">'+adv+'</div><div class="interp" style="margin-top:10px">';
+    if(ph!=null&&hco3!=null)html+='<p>Base excess (Siggaard-Andersen); normal −2 a +2.</p>';
+    if(na!=null&&glu!=null&&urea!=null&&osm!=null)html+='<p>Osm calc = 2×Na + glicose/18 + ureia/6. Gap > 10 → osmoles não medidos (álcoois tóxicos, etc.).</p>';
+    html+='</div></div>';
+  }
+
+  if(ph==null&&na==null&&pao2==null){
+    html+='<p class="note">Preencha os campos acima — cada bloco (interpretação, ânion-gap, oxigenação, avançado) aparece conforme os dados disponíveis.</p>';
+  }
+  box.innerHTML=html;
+}
+
+/* ---------------- Render + bindings ---------------- */
+function render(){
+  var c=document.getElementById("content");
+  if(state.tab==="bic")c.innerHTML=renderBIC();
+  else if(state.tab==="iot")c.innerHTML=renderIOT();
+  else if(state.tab==="vent")c.innerHTML=renderVent();
+  else if(state.tab==="gaso"){c.innerHTML=renderGas();renderGasOut();}
+  else c.innerHTML=renderDieta();
+  bindDynamic();
+}
+function updateVentOut(){
+  var h=num(state.altura); if(h==null)return;
+  var pbwH=50+0.91*(h-152.4), pbwM=45.5+0.91*(h-152.4);
+  var sel=state.sexo==="M"?pbwH:pbwM;
+  var vc=num(state.volCorr);
+  var mlkg=(vc!=null&&sel)?vc/sel:null;
+  var el=document.getElementById("vcOut");
+  if(el)el.innerHTML=statCell("mL/kg ("+(state.sexo==="M"?"♂":"♀")+" predito)",fmt(mlkg,2),"mL/kg","teal");
+}
+function bindDynamic(){
+  document.querySelectorAll(".bicInput").forEach(function(inp){
+    inp.addEventListener("input",function(){
+      var nome=this.getAttribute("data-drug"), di=parseInt(this.getAttribute("data-idx"),10);
+      state.mlh[nome]=this.value;
+      var p=num(state.peso), out=document.getElementById("dout_"+di);
+      if(out&&p!=null)out.innerHTML=doseOutHTML(BIC[di],p);
+    });
+  });
+  document.querySelectorAll(".concBtn").forEach(function(b){
+    b.addEventListener("click",function(){ state.conc[this.getAttribute("data-drug")]=parseInt(this.getAttribute("data-f"),10); render(); });
+  });
+  document.querySelectorAll(".gasInput").forEach(function(inp){
+    inp.addEventListener("input",function(){ state.gas[this.getAttribute("data-k")]=this.value; renderGasOut(); });
+  });
+  var vcEl=document.getElementById("volCorr");
+  if(vcEl)vcEl.addEventListener("input",function(){ state.volCorr=this.value; updateVentOut(); });
+}
+
+document.getElementById("peso").addEventListener("input",function(){state.peso=this.value;render();});
+document.getElementById("altura").addEventListener("input",function(){state.altura=this.value;render();});
+document.getElementById("sexo").addEventListener("click",function(e){
+  var b=e.target.closest("button"); if(!b)return;
+  state.sexo=b.getAttribute("data-s");
+  this.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b);});
+  render();
+});
+document.getElementById("tabs").addEventListener("click",function(e){
+  var b=e.target.closest("button"); if(!b)return;
+  state.tab=b.getAttribute("data-t");
+  this.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b);});
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
